@@ -1,0 +1,230 @@
+
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>GameHub - Your Gaming Universe</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <!-- NAVBAR -->
+
+    <header class="navbar">
+
+        <div class="logo">
+            <span>🎮</span> GAMEHUB
+        </div>
+
+        <nav>
+            <a href="/">Home</a>
+            <a href="#games">Games</a>
+            <a href="#about">About</a>
+        </nav>
+
+        <div class="nav-buttons">
+
+            {% if session.get("user_id") %}
+
+                <span>
+                    Ciao, {{ session.get("username") }}
+                </span>
+
+                {% if session.get("role") == "admin" %}
+
+                    <a href="{{ url_for('dashboard') }}"
+                       class="register-btn">
+                        Dashboard
+                    </a>
+
+                {% endif %}
+
+                <form action="{{ url_for('logout') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                    <button type="submit" class="login-btn">
+                        Logout
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <a href="{{ url_for('login') }}" class="login-btn">
+                    Login
+                </a>
+
+                <a href="{{ url_for('register') }}" class="register-btn">
+                    Registrati
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </header>
+
+
+    <!-- HERO SECTION -->
+
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <span class="tagline">
+                YOUR GAMING UNIVERSE
+            </span>
+
+            <h1>
+                DISCOVER YOUR
+                <span>NEXT GAME</span>
+            </h1>
+
+            <p>
+                Esplora nuovi videogiochi, consulta le valutazioni
+                e scopri la tua prossima avventura.
+            </p>
+
+            <a href="#games" class="main-btn">
+                Esplora i giochi
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- SEARCH -->
+
+    <section class="search-section">
+
+        <h2>Trova il tuo prossimo gioco</h2>
+
+        <form class="search-box" method="GET" action="{{ url_for('home') }}">
+            <input
+                type="text"
+                name="q"
+                value="{{ search }}"
+                placeholder="Cerca un videogioco..."
+            >
+            <button type="submit">Cerca</button>
+        </form>
+
+    </section>
+
+
+    <!-- GAMES -->
+
+    <section class="games-section" id="games">
+
+        <div class="section-heading">
+
+            <div>
+
+                <span class="tagline">
+                    EXPLORE THE LIBRARY
+                </span>
+
+                <h2>Giochi in evidenza</h2>
+
+            </div>
+
+        </div>
+
+
+        <div class="games-grid">
+            {% for game in games %}
+            <article class="game-admin-card home-game-card">
+                <div class="game-admin-cover">
+                    {% if game["image_type"] %}
+                        <img src="{{ url_for('game_image', game_id=game['id']) }}" alt="{{ game['name'] }}">
+                    {% else %}
+                        <span class="game-placeholder">🎮</span>
+                    {% endif %}
+                </div>
+                <div class="game-admin-body">
+                    <div class="game-admin-head">
+                        <h3><span class="game-id">#{{ game["id"] }}</span> {{ game["name"] }}</h3>
+                    </div>
+                    <p class="game-admin-desc">{{ game["description"] or "Nessuna descrizione disponibile." }}</p>
+                    <div class="game-admin-stats">
+                        <span>{% if game["price"] is not none %}{{ "%.2f"|format(game["price"]) }} €{% else %}Prezzo —{% endif %}</span>
+                        <span class="vote-score">★ {{ "%.1f"|format(game["average_vote"] or 0) }}/10</span>
+                    </div>
+                    {% if session.get("role") == "admin" %}
+                    <form action="{{ url_for('vote_game', game_id=game['id']) }}" method="POST" class="vote-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <label for="vote-{{ game['id'] }}">Il tuo voto</label>
+                        <select id="vote-{{ game['id'] }}" name="vote" required>
+                            {% for number in range(1, 11) %}<option value="{{ number }}">{{ number }}/10</option>{% endfor %}
+                        </select>
+                        <button type="submit">Vota</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </article>
+            {% else %}
+            <p class="empty-state">{% if search %}Nessun videogioco trovato per questa ricerca.{% else %}Non ci sono ancora videogiochi nel catalogo. Torna a trovarci!{% endif %}</p>
+            {% endfor %}
+        </div>
+
+    </section>
+
+
+    <!-- ABOUT -->
+
+    <section class="about-section" id="about">
+
+        <h2>Benvenuto nella community GameHub</h2>
+
+        <p>
+            GameHub è il punto d'incontro per tutti gli
+            appassionati di videogiochi.
+
+            Scopri, valuta e condividi i tuoi giochi preferiti.
+        </p>
+
+    </section>
+
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        <div class="logo">
+            🎮 GAMEHUB
+        </div>
+
+        <p>
+            © 2026 GameHub - Your Gaming Universe
+        </p>
+
+    </footer>
+
+
+    <div class="modal-backdrop" id="confirm-modal" hidden>
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+            <h3 id="confirm-title">Conferma eliminazione</h3>
+            <p>L'operazione non può essere annullata.</p>
+            <div class="modal-actions">
+                <button type="button" id="confirm-cancel" class="btn-ghost">Annulla</button>
+                <button type="button" id="confirm-ok" class="delete-btn">Elimina</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
