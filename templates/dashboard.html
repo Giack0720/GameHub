@@ -1,0 +1,485 @@
+
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard - GameHub</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+
+    <header class="navbar">
+
+        <div class="logo">
+            🎮 GAMEHUB ADMIN
+        </div>
+
+        <div class="nav-buttons">
+
+            <a href="{{ url_for('home') }}" class="login-btn">
+                Homepage
+            </a>
+
+            <form action="{{ url_for('logout') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <button type="submit" class="login-btn">
+                    Logout
+                </button>
+
+            </form>
+
+        </div>
+
+    </header>
+
+
+    <!-- DASHBOARD -->
+
+    <section class="dashboard">
+
+        <div class="dashboard-heading">
+
+            <div>
+
+                <span class="tagline">
+                    ADMINISTRATION PANEL
+                </span>
+
+                <h1>Dashboard amministratore</h1>
+
+                <p>
+                    Benvenuto, {{ session.get("username") }}.
+                    Gestisci gli utenti della community GameHub.
+                </p>
+
+            </div>
+
+            <div class="admin-badge">
+                ADMIN
+            </div>
+
+        </div>
+
+
+        <!-- MESSAGGI -->
+
+        {% with messages = get_flashed_messages() %}
+
+            {% for message in messages %}
+
+                <div class="message">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endwith %}
+
+
+        <!-- STATISTICHE -->
+
+        <div class="dashboard-stats">
+
+            <div class="stat-card">
+
+                <span class="stat-icon">👥</span>
+
+                <h3>Utenti totali</h3>
+
+                <p>{{ total_users }}</p>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <span class="stat-icon">🛡️</span>
+
+                <h3>Amministratori</h3>
+
+                <p>{{ total_admins }}</p>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <span class="stat-icon">✉️</span>
+
+                <h3>Email verificate</h3>
+
+                <p>{{ verified_users }}</p>
+
+            </div>
+
+        </div>
+
+
+        <!-- GESTIONE UTENTI -->
+
+        <div class="dashboard-section">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <span class="tagline">
+                        USER MANAGEMENT
+                    </span>
+
+                    <h2>Gestione utenti</h2>
+
+                </div>
+
+                <span class="total-label">
+                    {{ total_users }} account
+                </span>
+
+            </div>
+
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>ID</th>
+
+                            <th>Username</th>
+
+                            <th>Gmail</th>
+
+                            <th>Ruolo</th>
+
+                            <th>Verifica</th>
+
+                            <th>Azioni</th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for user in users %}
+
+                        <tr>
+
+                            <td>#{{ user["id"] }}</td>
+
+                            <td>
+                                {{ user["username"] }}
+                            </td>
+
+                            <td>
+                                {{ user["gmail"] }}
+                            </td>
+
+
+                            <td>
+
+                                {% if user["role"] == "admin" %}
+
+                                    <span class="admin-label">
+                                        ADMIN
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="user-label">
+                                        USER
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <td>
+
+                                {% if user["is_verified"] %}
+
+                                    <span class="verified-label">
+                                        ✓ Verificato
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="unverified-label">
+                                        Non verificato
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <td class="actions-cell">
+
+
+                                <!-- MODIFICA RUOLO -->
+
+                                <form
+                                    action="{{ url_for('change_role', user_id=user['id']) }}"
+                                    method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                                    <select name="role">
+
+                                        <option value="user"
+                                            {% if user["role"] == "user" %}selected{% endif %}>
+                                            Utente
+                                        </option>
+
+                                        <option value="admin"
+                                            {% if user["role"] == "admin" %}selected{% endif %}>
+                                            Amministratore
+                                        </option>
+
+                                    </select>
+
+                                    <button type="submit">
+                                        Salva
+                                    </button>
+
+                                </form>
+
+
+                                <!-- ELIMINAZIONE UTENTE -->
+
+                                {% if user["id"] != session["user_id"] %}
+
+                                    <form
+                                        action="{{ url_for('delete_user', user_id=user['id']) }}"
+                                        method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                                        <button type="submit" class="delete-btn">
+                                            Elimina
+                                        </button>
+
+                                    </form>
+
+                                {% endif %}
+
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+
+                            <td colspan="6">
+                                Nessun utente registrato.
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+
+        <!-- GESTIONE VIDEOGIOCHI -->
+        <div class="dashboard-section">
+            <div class="section-heading">
+                <div>
+                    <span class="tagline">GAME MANAGEMENT</span>
+                    <h2>Gestione videogiochi</h2>
+                </div>
+                <span class="total-label" id="games-count">{{ games|length }} giochi</span>
+            </div>
+
+            <div class="game-admin-grid">
+                <button type="button" class="add-game-card" id="open-add-game">
+                    <span class="add-plus">+</span>
+                    <span>Aggiungi un videogioco</span>
+                </button>
+
+                {% for game in games %}
+                <article class="game-admin-card" data-edit-target="edit-modal-{{ game['id'] }}" role="button" tabindex="0" aria-label="Modifica {{ game['name'] }}">
+                    <div class="game-admin-cover">
+                        {% if game["image_type"] %}
+                            <img src="{{ url_for('game_image', game_id=game['id']) }}" alt="{{ game['name'] }}">
+                        {% else %}
+                            <span class="game-placeholder">🎮</span>
+                        {% endif %}
+                    </div>
+                    <div class="game-admin-body">
+                        <div class="game-admin-head">
+                            <h3><span class="game-id">#{{ game["id"] }}</span> {{ game["name"] }}</h3>
+                        </div>
+                        <p class="game-admin-desc">{{ game["description"] or "Nessuna descrizione disponibile." }}</p>
+                        <div class="game-admin-stats">
+                            <span>{% if game["price"] is not none %}{{ "%.2f"|format(game["price"]) }} €{% else %}Prezzo —{% endif %}</span>
+                            <span>★ {{ "%.1f"|format(game["average_vote"] or 0) }}/10</span>
+                        </div>
+                        <button type="button" class="open-edit-btn">Modifica ✎</button>
+                        <form action="{{ url_for('delete_game', game_id=game['id']) }}" method="POST" class="game-delete-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="delete-btn">Elimina</button>
+                        </form>
+                    </div>
+                </article>
+                {% else %}
+                <p class="empty-state">Nessun videogioco presente.</p>
+                {% endfor %}
+            </div>
+
+            {% for game in games %}
+            <div class="modal-backdrop edit-modal" id="edit-modal-{{ game['id'] }}" hidden>
+                <div class="modal-box modal-wide" role="dialog" aria-modal="true" aria-labelledby="edit-title-{{ game['id'] }}">
+                    <div class="modal-head">
+                        <h3 id="edit-title-{{ game['id'] }}">Modifica {{ game["name"] }}</h3>
+                        <button type="button" class="modal-close" data-close-modal aria-label="Chiudi">×</button>
+                    </div>
+                    <div class="preview-box">
+                        {% if game["image_type"] %}
+                            <img class="modal-preview" src="{{ url_for('game_image', game_id=game['id']) }}" alt="Anteprima di {{ game['name'] }}">
+                            <span class="preview-placeholder" hidden>Anteprima immagine</span>
+                        {% else %}
+                            <img class="modal-preview" hidden>
+                            <span class="preview-placeholder">Anteprima immagine</span>
+                        {% endif %}
+                    </div>
+                    <form action="{{ url_for('edit_game', game_id=game['id']) }}" method="POST" enctype="multipart/form-data" class="game-edit-form modal-edit-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <label>Nome<input type="text" name="name" value="{{ game['name'] }}" required></label>
+                        <label>Descrizione<textarea name="description" placeholder="Descrizione">{{ game['description'] or '' }}</textarea></label>
+                        <label>Prezzo<input type="number" name="price" min="0" step="0.01" value="{{ game['price'] if game['price'] is not none else '' }}" placeholder="Prezzo"></label>
+                        <div class="file-field">
+                            <label class="file-btn" for="edit-image-{{ game['id'] }}">Scegli immagine</label>
+                            <span class="file-name">Nessun file selezionato</span>
+                            <input class="file-input" id="edit-image-{{ game['id'] }}" type="file" name="image" accept="image/*">
+                        </div>
+                        <p class="file-hint">JPG, PNG, GIF o WEBP — massimo 5 MB</p>
+                        <div class="modal-actions">
+                            <button type="button" class="btn-ghost" data-close-modal>Annulla</button>
+                            <button type="submit" class="save-btn">Salva modifiche</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="modal-backdrop" id="add-game-modal" hidden>
+                <div class="modal-box modal-wide" role="dialog" aria-modal="true" aria-labelledby="add-title">
+                    <div class="modal-head">
+                        <h3 id="add-title">Aggiungi un videogioco</h3>
+                        <button type="button" class="modal-close" data-close-modal aria-label="Chiudi">×</button>
+                    </div>
+                    <div class="preview-box">
+                        <img class="modal-preview">
+                        <span class="preview-placeholder">Anteprima immagine</span>
+                    </div>
+                    <form action="{{ url_for('add_game') }}" method="POST" enctype="multipart/form-data" class="game-edit-form modal-edit-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <label>Nome<input type="text" name="name" placeholder="Nome videogioco" required></label>
+                        <label>Descrizione<textarea name="description" placeholder="Descrizione"></textarea></label>
+                        <label>Prezzo<input type="number" name="price" min="0" step="0.01" placeholder="Prezzo in euro"></label>
+                        <div class="file-field">
+                            <label class="file-btn" for="add-image">Scegli immagine</label>
+                            <span class="file-name">Nessun file selezionato</span>
+                            <input class="file-input" id="add-image" type="file" name="image" accept="image/*">
+                        </div>
+                        <p class="file-hint">JPG, PNG, GIF o WEBP — massimo 5 MB</p>
+                        <div class="modal-actions">
+                            <button type="button" class="btn-ghost" data-close-modal>Annulla</button>
+                            <button type="submit" class="save-btn">Aggiungi gioco</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-section">
+            <div class="section-heading">
+                <div>
+                    <span class="tagline">RATING MANAGEMENT</span>
+                    <h2>Gestione valutazioni</h2>
+                </div>
+                <span class="total-label" id="ratings-count">{{ total_votes }} valutazioni</span>
+            </div>
+            <div class="table-container ratings-panel" data-csrf="{{ csrf_token }}">
+                <table>
+                    <thead><tr><th>ID</th><th>Utente</th><th>Videogioco</th><th>Voto</th><th>Azioni</th></tr></thead>
+                    <tbody id="ratings-body">
+                    {% for vote in votes %}
+                    <tr>
+                        <td>#{% if vote["id"] %}{{ vote["id"] }}{% else %}{{ vote["game_id"] }}{% endif %}</td>
+                        <td>{{ vote["username"] or vote["uploader"] or "—" }}</td>
+                        <td>{{ vote["game_name"] }}</td>
+                        <td>{% if vote["vote"] %}{{ vote["vote"] }}/10{% else %}Nessun voto{% endif %}</td>
+                        <td>
+                            {% if vote["id"] %}
+                            <form action="{{ url_for('delete_vote', vote_id=vote['id']) }}" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" class="delete-btn">Elimina</button>
+                            </form>
+                            {% else %}<span class="muted">—</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5">Nessun videogioco presente.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </section>
+
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        <div class="logo">
+            🎮 GAMEHUB
+        </div>
+
+        <p>
+            Pannello amministratore - GameHub 2026
+        </p>
+
+    </footer>
+
+
+    <div class="modal-backdrop" id="confirm-modal" hidden>
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+            <h3 id="confirm-title">Conferma eliminazione</h3>
+            <p>L'operazione non può essere annullata.</p>
+            <div class="modal-actions">
+                <button type="button" id="confirm-cancel" class="btn-ghost">Annulla</button>
+                <button type="button" id="confirm-ok" class="delete-btn">Elimina</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
